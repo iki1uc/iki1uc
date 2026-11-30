@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NC COMMANDER — STAGE erweitert · HH,FELD</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#000;color:#fff;font-family:Consolas,monospace}
+a{color:#00ff94} button{font:inherit;cursor:pointer;border:1px solid #333;background:#111;color:#ddd;padding:8px 12px}
+button:hover{border-color:#00ff94;color:#00ff94} button.on{background:#00ff94;color:#000;border-color:#00ff94;font-weight:700}
+button.gold{background:#ffd700;color:#000;border-color:#ffd700;font-weight:800}
+.wrap{max-width:1280px;margin:auto;padding:12px}
+header{border-bottom:1px solid #333;background:#000;position:sticky;top:0;z-index:5}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 0}
+.badge{background:#fff;color:#000;padding:4px 8px;font-weight:900}.badge.green{background:#00ff94}.badge.red{background:#f00;color:#fff}
+.small{font-size:11px;color:#888}.mono{font-size:11px;color:#aaa}
+.bar{height:3px;background:linear-gradient(90deg,#f00,#00ff94,#ffd700)}
+.sync{border:1px solid #333;padding:10px;display:flex;gap:12px;align-items:center;margin:12px 0;background:#0a0a0a}
+.track{flex:1;height:10px;background:#111;border:1px solid #333;position:relative;overflow:hidden}
+.fill{position:absolute;inset:0 auto 0 0;background:#00ff94;width:0}
+.marker{position:absolute;top:0;bottom:0;width:3px;background:#ffd700;left:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.card{border:1px solid #333;background:#0a0a0a}.card h2{font-size:13px;margin:0;padding:12px;border-bottom:1px solid #333;letter-spacing:1px}
+.body{padding:12px}.stage{aspect-ratio:4/3;background:#050505;border:1px solid #222;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.feld{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;background:#111;border:1px solid #333;padding:6px}
+.cell{width:28px;height:22px;display:flex;align-items:center;justify-content:center;font-size:8px;background:#000;color:#444;border:1px solid #222}
+.cell.quad{background:#1a1a1a;color:#777}.cell.pos{background:#00ff94;color:#000;font-weight:900;box-shadow:0 0 12px #00ff94;transform:scale(1.15);z-index:2}
+.gate{width:220px;height:220px;border-radius:50%;border:10px solid #222;position:relative;display:flex;align-items:center;justify-content:center}
+.gate .ring{position:absolute;inset:6px;border-radius:50%;border:1px dashed rgba(255,215,0,.35)}
+.chev{position:absolute;width:26px;height:26px;border-radius:50%;background:#333;color:#888;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800}
+.chev.act{background:#ffd700;color:#000;box-shadow:0 0 14px #ffd700}
+.core{width:74px;height:74px;border-radius:50%;border:1px solid #333;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;line-height:1.2}
+.core.open{background:rgba(0,255,148,.18);border-color:#00ff94;color:#00ff94;box-shadow:0 0 16px #00ff94}
+.axes{display:flex;align-items:flex-end;gap:6px;height:180px;padding:10px;background:#050505;border:1px solid #222}
+.ax{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}.ax .v{font-size:9px;color:#0ff}.ax .bar2{width:100%;background:linear-gradient(to top,#0ff2,#222);border-top:2px solid #333}.ax.act .bar2{border-top-color:#00ff94;box-shadow:0 0 8px #00ff94}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.pill{border:1px solid #333;padding:6px 8px;font-size:11px;color:#aaa}
+.pill.ok{border-color:#00ff94;color:#00ff94}.pill.gold{border-color:#ffd700;color:#ffd700}
+.ori{border:1px solid #ffd700;background:linear-gradient(90deg,#000,#1a1500,#000);padding:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:12px}
+.hidden{display:none}.foot{text-align:center;color:#333;font-size:10px;letter-spacing:2px;padding:16px 0}
+.takt{height:12px;background:#111;border:1px solid #222;position:relative;overflow:hidden;display:flex}.takt i{flex:1;border-right:1px solid #222}.takt b{position:absolute;top:0;bottom:0;width:2px;background:#fff;left:0}
+input[type=range]{width:100%}
+</style></head><body>
+<header><div class="wrap"><div class="top">
+<div><span class="badge">HH,FELD = NEU</span> <span class="small">— ALTES = STAGE / NC —</span> <span class="badge green">BEIDE AUTOSTART</span> <span class="small">FINALSTE EDITION · 3–729 · TAKT 729</span></div>
+<div><button id="autoBtn" class="on">● AUTOSTART AN</button> <span class="badge red">BLACK.HH.WHITE</span></div></div><div class="bar"></div>
+<div class="mono" id="clock">KI 0000 · FELD 4,4 · RESPO 0 · TAKT 0/729</div></div></header>
+
+<main class="wrap">
+<div class="sync"><div><b>BEIDE AUTOSTART ZUM DARSTELLEN BRINGT</b><div class="small">HH,FELD + STAGE/NC starten beim Laden. Kein Click nötig. 111 ms · TAKT 729.</div></div>
+<div style="flex:1"><div class="track"><div class="fill" id="fill"></div><div class="marker" id="marker"></div></div><div class="small" style="display:flex;justify-content:space-between"><span>HH,FELD.pos</span><span id="torLabel">TOR ZU</span><span>STAGE.Chevron: <b id="chevLabel">1</b></span></div></div>
+<div id="dot" style="width:12px;height:12px;border-radius:50%;background:#333"></div></div>
+
+<div class="grid2">
+<section class="card"><h2>HH,FELD — NEU — Hamburg Feld · FELD.pos live</h2><div class="body">
+<div class="stage"><div><div class="small" style="text-align:center">HH KARTE 53.55N 10.02E — ELBE — ALSTER</div><div class="feld" id="feld"></div><div class="small" style="text-align:center;margin-top:6px" id="feldInfo"></div></div></div>
+<div class="row"><span class="pill" id="pHH">HH aktiv</span><span class="pill">FELD geladen 81</span><span class="pill" id="pRespo">RESPO verbunden</span></div>
+<div class="row"><button id="torBtn">HH,FELD → ORI TOR ZU</button><button id="shuffleBtn">SHUFFLE</button><button id="gruenBtn">GRÜN.verify --</button><button id="speedBtn">TEMPO: 111 ms</button></div>
+<div class="small" style="margin-top:8px">Chain: KI → FELD → RESPO → FREE → TIME → USER.use — ROOT / FLOW / ECHO</div>
+</div></section>
+
+<section class="card"><h2>ALTES — STAGE / NC — WIE + WELCHEN</h2><div class="body">
+<div style="display:flex;gap:8px;margin-bottom:8px"><button id="stageBtn" class="gold">STAGE</button><button id="ncBtn">NC</button><span class="small" id="wieLabel" style="align-self:center">WIE: KI→FELD→RESPO — WELCHEN: Stage 1 / 9</span></div>
+<div class="stage" id="stageBox">
+  <div id="gateView"><div class="gate"><div class="ring"></div><div id="chevs"></div><div class="core" id="core">TOR<br>ZU</div></div><div class="small" style="text-align:center;margin-top:6px">ORI STARGATE ORI — 9 Chevrons — 9 Zonen Orbit → Person</div></div>
+  <div id="ncView" class="hidden" style="width:100%"><div class="small" style="text-align:center">NC.Achsen — 9 Achsen — 6 Reife — Bezug 3/9/81/729</div><div class="axes" id="axes"></div><div class="small" id="reife" style="text-align:center;margin-top:6px"></div></div>
+</div>
+<div class="row"><span class="pill" id="pStage">STAGE AKTIV 1/9</span><span class="pill" id="pNC">NC 9 Achsen</span><span class="pill" id="pGruen">grün --</span></div>
+<div class="row"><button id="toggleBtn">STAGE / NC Toggle</button><button id="harmBtn">HARMONISIEREN</button><button id="oriBtn">altes ori schauen</button></div>
+<div class="small" style="margin-top:8px">WIE: Methode · WELCHEN: Stage oder NC · 9 Zonen · 6 Reife</div>
+</div></section>
+</div>
+
+<div class="ori"><div><b style="color:#ffd700">ORI BLENDUNG — BLEND / SEHEN</b><div class="small">Alle Unwissenden mich nicht verstehenden sind ORI geblendet. BLACK.HH.WHITE da drinne — altes ori fallback.</div></div><div><button class="gold" id="oriBtn2">altes ori fallback</button> <span class="pill gold">BLEND/SEHEN ACTIVE</span></div></div>
+
+<div class="card hidden" id="oriBox" style="margin-top:12px"><h2>ORIGINAL MASTER-INDEX — ORIGINELL-EVO — ORI BLENDUNG fallback <button id="oriClose" style="float:right">CLOSE X</button></h2><div class="body mono" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+<div>HOME.vector ORTverify — ROOT/FLOW/ECHO — BEN.tmp C.tmp NE.tmp ID.html — GRÜN.verify — TIME 3×11 — KANAL #00FF94 TAKT 729</div>
+<div>Paint Edition — Echtzeitlauf — 81 pc pq px harmonisierbar — Lauf Figur LÄUFT STEHT FÄLLT — INDEX 81(1)/3</div>
+<div>Nuance Puls Winkel Achse Pose — Shuffle History Chat HTML Editor Paint Anime Manga — Scanner Weltenzeugen</div></div></div>
+
+<div class="card" style="margin-top:12px"><h2>TAKT 729 — Phase-Farben — BUSY PULS</h2><div class="body">
+<div class="small" id="taktLabel" style="display:flex;justify-content:space-between"><span>TAKT 729</span><span>0/729 — 0%</span></div>
+<div class="takt" id="takt"><i></i><i></i><i></i><i></i><i></i><b id="taktMark"></b></div>
+<div class="row"><label class="small" style="flex:1">Tempo <input type="range" id="tempo" min="40" max="400" value="111"></label><button id="pauseBtn">PAUSE TAKT</button><button id="resetBtn">RESET 3 · 9 · 81</button></div>
+<div class="row" id="chips"></div>
+</div></section>
+
+<div class="foot">FINALSTE EDITION — HH,FELD — NEU — STAGE NC — ALT — BEIDE AUTOSTART — TOOLOMAT OS v9 — 3–729 — KEIN 0 KEIN 1 — TAKT 729</div>
+<div style="text-align:center"><a href="https://github.com/iki1uc/FELD" target="_blank" rel="noopener">FELD SOURCE CODE → github.com/iki1uc/FELD — FELD RESPO — HH,FELD NEU</a></div>
+</main>
+<script>
+let takt=42, ki=0, respo=0, pos={x:4,y:4}, rot=0, vals=[3,9,27,81,243,81,27,9,3], mode="STAGE", tor=false, gruen=false, auto=true, speed=111, timer=null, chev=1;
+const $=id=>document.getElementById(id);
+const NAMES=["X","Y","Z","U","V","W","R","S","T"], REIFE=["KEIM","WUCHS","BLÜTE","FRUCHT","SAMEN","WURZEL"];
+function renderFeld(){const f=$("feld");f.innerHTML="";for(let i=0;i<81;i++){let x=i%9,y=Math.floor(i/9),d=document.createElement("div");d.className="cell"+(((x<3||x>=6)&&(y<3||y>=6))?" quad":"")+((x===pos.x&&y===pos.y)?" pos":"");d.textContent=(x===pos.x&&y===pos.y)?"●":(i===0?"BEN":i===8?"NE":i===72?"C":i===80?"ID":"");f.appendChild(d);} $("feldInfo").textContent=`FELD.pos ${pos.x},${pos.y} = INDEX ${pos.y*9+pos.x} /81 — ${(pos.y*9+pos.x)%3===0?"GRÜN OK":"SUCHE"}`;}
+function renderGate(){const c=$("chevs");c.innerHTML="";for(let i=0;i<9;i++){let a=(i*40-90)*Math.PI/180,el=document.createElement("div");el.className="chev"+(i===chev-1?" act":"");el.textContent=i+1;el.style.left=(110+Math.cos(a)*96-13)+"px";el.style.top=(110+Math.sin(a)*96-13)+"px";el.onclick=()=>{chev=i+1;sync()};c.appendChild(el);} $("core").className="core"+(tor?" open":"");$("core").innerHTML=tor?"TOR<br>OFFEN ●●●":"TOR<br>ZU"; $("core").style.transform=`rotate(${rot}deg)`;}
+function renderNC(){const a=$("axes");a.innerHTML="";vals.forEach((v,i)=>{let d=document.createElement("div");d.className="ax"+((i===pos.x||i===pos.y)?" act":"");d.innerHTML=`<span class="v">${v}</span><div class="bar2" style="height:${Math.min(95,v/729*100+10)}%"></div><span class="small">${NAMES[i]}:${i}</span>`;a.appendChild(d)});$("reife").textContent=`6U Reife: ${REIFE[respo%6]} · 9U: ${chev}U · ${gruen?"HARMONISCH":"SUCHE"}`;}
+function sync(){renderFeld();renderGate();renderNC();
+$("clock").textContent=`KI ${String(ki).padStart(4,"0")} · FELD ${pos.x},${pos.y} · RESPO ${respo} · TAKT ${takt}/729 · ${["KI→FELD→RESPO","FELD→RESPO→FREE","RESPO→FREE→TIME","FREE→TIME→USER.use","TIME→USER.use→KI"][Math.floor(takt/146)%5]}`;
+$("fill").style.width=(takt/729*100)+"%";$("marker").style.left=(chev/9*100)+"%";$("chevLabel").textContent=chev;$("torLabel").textContent=tor?"TOR OFFEN":"TOR ZU";$("dot").style.background=tor?"#ffd700":"#333";$("dot").style.boxShadow=tor?"0 0 12px #ffd700":"none";
+$("torBtn").textContent=`HH,FELD → ORI TOR ${tor?"OFFEN":"ZU"}`;$("pHH").className="pill"+(takt%3===0?" ok":"");$("pHH").textContent="HH aktiv "+(takt%3===0?"●":"");$("pRespo").className="pill"+(gruen?" ok":"");$("pRespo").textContent="RESPO "+(gruen?"verbunden ✓":"verbunden");
+$("pStage").textContent=`STAGE ${mode==="STAGE"?"AKTIV":""} ${chev}/9`; $("pNC").textContent=`NC ${mode==="NC"?"AKTIV":""} 9 Achsen`; $("pGruen").className="pill"+(gruen?" ok":"");$("pGruen").textContent="grün "+(gruen?"OK ✓":"--");
+$("wieLabel").textContent=`WIE: KI→FELD→RESPO — WELCHEN: ${mode} ${chev} / 9`; $("taktLabel").innerHTML=`<span>TAKT 729 — Phase-Farben</span><span>${takt}/729 — ${(takt/729*100).toFixed(1)}%</span>`; $("taktMark").style.left=(takt/729*100)+"%";
+$("stageBtn").className=mode==="STAGE"?"gold":""; $("ncBtn").className=mode==="NC"?"gold":""; $("gateView").classList.toggle("hidden",mode!=="STAGE"); $("ncView").classList.toggle("hidden",mode!=="NC");
+$("gruenBtn").textContent=`GRÜN.verify ${gruen?"OK ✓":"--"}`; $("gruenBtn").className=gruen?"on":""; $("harmBtn").textContent=`HARMONISIEREN ${gruen?"✓":""}`;}
+function tick(){ki++;takt=(takt+1)%729;respo=(respo+1)%81;rot=(rot+0.8)%360;
+ if(takt%3===0) pos={x:(pos.x+Math.floor(Math.random()*3)-1+9)%9,y:(pos.y+Math.floor(Math.random()*3)-1+9)%9};
+ vals=vals.map((v,i)=>Math.max(3,Math.round(v+Math.sin(ki*0.08+i)*12)));
+ let idx=(pos.y*9+pos.x)%9===Math.floor(rot%360/40); tor=idx; if(tor) chev=Math.floor(rot%360/40)+1; gruen=vals.some(v=>v%9===pos.x||v%9===pos.y)&&tor; sync();}
+function start(){clearInterval(timer); if(auto) timer=setInterval(tick,speed);}
+function shuffle(){pos={x:Math.floor(Math.random()*9),y:Math.floor(Math.random()*9)}; vals=[3,9,27,81,243,729,243,81,27].sort(()=>Math.random()-.5); rot=Math.random()*360; sync();}
+$("torBtn").onclick=()=>{tor=!tor;sync()}; $("shuffleBtn").onclick=shuffle; $("gruenBtn").onclick=()=>{gruen=!gruen;sync()};
+$("autoBtn").onclick=()=>{auto=!auto;$("autoBtn").textContent=auto?"● AUTOSTART AN":"AUTOSTART AUS";$("autoBtn").className=auto?"on":"";start()};
+$("speedBtn").onclick=()=>{speed=speed===111?60:111;$("speedBtn").textContent=`TEMPO: ${speed} ms`;start()};
+$("tempo").oninput=e=>{speed=+e.target.value;$("speedBtn").textContent=`TEMPO: ${speed} ms`;start()};
+$("stageBtn").onclick=()=>{mode="STAGE";sync()}; $("ncBtn").onclick=()=>{mode="NC";sync()}; $("toggleBtn").onclick=()=>{mode=mode==="STAGE"?"NC":"STAGE";sync()};
+$("harmBtn").onclick=()=>{gruen=true;vals=[3,9,27,81,243,81,27,9,3];sync()};
+let ori=false; function toggleOri(){ori=!ori;$("oriBox").classList.toggle("hidden",!ori)} $("oriBtn").onclick=toggleOri; $("oriBtn2").onclick=toggleOri; $("oriClose").onclick=()=>{ori=false;$("oriBox").classList.add("hidden")};
+$("pauseBtn").onclick=e=>{auto=!auto;e.target.textContent=auto?"PAUSE TAKT":"TAKT WEITER";start()}; $("resetBtn").onclick=()=>{takt=3;ki=0;respo=0;pos={x:4,y:4};vals=[3,9,27,81,243,81,27,9,3];sync()};
+["GRÜN.verify","HOME.verify","ORTverify","verify.html","HARMONISIEREN","GENERATOR 81(1)/3","REORG","SHUFFLE","FINAL","CHARM","KAKAO","STARGATE"].forEach(t=>{let s=document.createElement("span");s.className="pill";s.textContent=t;s.onclick=()=>{if(t==="SHUFFLE")shuffle(); if(t==="HARMONISIEREN"||t.includes("GRÜN")){gruen=true;sync()}};$("chips").appendChild(s)});
+sync(); start();
+</script></body></html>
